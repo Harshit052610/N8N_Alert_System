@@ -1,0 +1,701 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinPulse | Sentinel Command Terminal</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Importing Inter and JetBrains Mono for that Tactical Coding feel -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* ------------------------------------------------------------
+           CORE VARIABLES & THEME
+           ------------------------------------------------------------ */
+        :root {
+            /* Palette */
+            --beige-bg: #f3f0ea;
+            --beige-card: #ffffff;
+            --beige-dim: #e8e4dc;
+            
+            --gold: #c5a36b;
+            --gold-dim: rgba(197, 163, 107, 0.2);
+            
+            --crimson: #e74c3c;
+            --crimson-glow: rgba(231, 76, 60, 0.15);
+            
+            --dark: #1a1918;
+            --text-main: #2c2925;
+            --text-muted: #8c867d;
+
+            /* Spacing & Effects */
+            --radius: 12px;
+            --shadow: 0 15px 35px rgba(44, 41, 37, 0.05);
+            --border: 1px solid rgba(197, 163, 107, 0.15);
+            
+            /* Animation Speeds */
+            --anim-fast: 0.3s;
+            --anim-med: 0.8s;
+        }
+
+        /* ------------------------------------------------------------
+           GLOBAL STYLES & RESET
+           ------------------------------------------------------------ */
+        * { box-sizing: border-box; outline: none; }
+        
+        body {
+            background-color: var(--beige-bg);
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(255,255,255,0.8) 0%, transparent 20%),
+                radial-gradient(circle at 90% 80%, rgba(197, 163, 107, 0.1) 0%, transparent 20%);
+            font-family: 'Inter', sans-serif;
+            color: var(--text-main);
+            margin: 0;
+            padding: 40px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Scanline Overlay for that "Terminal" feel */
+        body::after {
+            content: "";
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.02) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
+            background-size: 100% 3px, 3px 100%;
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        .wrapper {
+            width: 100%;
+            max-width: 1200px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            position: relative;
+            overflow: hidden;
+            animation: slideUp 1s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        /* Top Accent Line */
+        .wrapper::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--gold), var(--crimson), var(--gold));
+            z-index: 10;
+        }
+
+        /* ------------------------------------------------------------
+           HEADER SECTION
+           ------------------------------------------------------------ */
+        header {
+            padding: 30px 40px;
+            border-bottom: 1px solid var(--beige-dim);
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            position: relative;
+        }
+
+        .brand h1 {
+            font-size: 28px;
+            font-weight: 300;
+            margin: 0;
+            letter-spacing: -0.5px;
+        }
+
+        .brand h1 span { font-weight: 800; color: var(--dark); }
+        
+        .protocol-badge {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            color: var(--gold);
+            margin-top: 5px;
+            letter-spacing: 1px;
+            opacity: 0.8;
+        }
+
+        .status-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .threat-level {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 16px;
+            background: var(--crimson-glow);
+            border: 1px solid var(--crimson);
+            border-radius: 4px;
+            color: var(--crimson);
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            animation: borderPulse 2s infinite;
+        }
+
+        .indicator {
+            width: 8px; height: 8px;
+            background: var(--crimson);
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--crimson);
+            animation: blink 1s infinite;
+        }
+
+        /* ------------------------------------------------------------
+           GRID LAYOUT
+           ------------------------------------------------------------ */
+        .grid-container {
+            display: grid;
+            grid-template-columns: 2.5fr 1.2fr;
+            gap: 0; /* Removing gap for border layout */
+        }
+
+        .left-panel {
+            padding: 40px;
+            border-right: 1px solid var(--beige-dim);
+        }
+
+        .right-panel {
+            padding: 40px;
+            background: linear-gradient(180deg, rgba(248, 245, 240, 0.5) 0%, rgba(248, 245, 240, 0) 100%);
+        }
+
+        /* ------------------------------------------------------------
+           DASHBOARD CARDS & COMPONENTS
+           ------------------------------------------------------------ */
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        h3 {
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            margin: 0;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        h3::before {
+            content: '';
+            width: 4px; height: 4px;
+            background: var(--gold);
+            display: block;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            width: 100%;
+            margin-bottom: 40px;
+            padding: 10px;
+            background: #fff;
+            border: 1px solid #eee;
+            border-radius: 8px;
+        }
+
+        /* Tips Section */
+        .strategy-box {
+            background: #fff;
+            border-left: 3px solid var(--gold);
+            padding: 25px;
+            border-radius: 0 6px 6px 0;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.02);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .tip-row {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+            opacity: 0;
+            animation: slideInRight 0.5s forwards;
+        }
+        
+        .tip-row:nth-child(1) { animation-delay: 0.2s; }
+        .tip-row:nth-child(2) { animation-delay: 0.4s; }
+        .tip-row:nth-child(3) { animation-delay: 0.6s; }
+
+        .tip-icon {
+            width: 24px; height: 24px;
+            background: var(--beige-bg);
+            color: var(--gold);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+            font-size: 12px;
+            flex-shrink: 0;
+        }
+
+        .tip-content strong { color: var(--dark); display: block; margin-bottom: 2px; font-size: 13px; }
+        .tip-content { font-size: 13px; color: #666; line-height: 1.5; }
+
+        /* ------------------------------------------------------------
+           RIGHT PANEL - HUD STATS
+           ------------------------------------------------------------ */
+        .hud-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .hud-card {
+            background: var(--beige-card);
+            border: 1px solid var(--beige-dim);
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            transition: transform 0.3s;
+        }
+
+        .hud-card:hover { transform: translateY(-3px); border-color: var(--gold); }
+
+        .big-stat {
+            font-size: 32px;
+            font-weight: 300;
+            font-family: 'JetBrains Mono', monospace;
+            margin: 10px 0 5px 0;
+            color: var(--dark);
+        }
+
+        .stat-risk { color: var(--crimson); text-shadow: 0 0 10px var(--crimson-glow); }
+        
+        .stat-label {
+            font-size: 10px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            letter-spacing: 1px;
+        }
+
+        /* Terminal Log */
+        .terminal-log {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            background: #111;
+            color: #ddd;
+            padding: 15px;
+            border-radius: 6px;
+            height: 120px;
+            overflow-y: hidden;
+            border-left: 2px solid var(--gold);
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .terminal-log::after {
+            content: '';
+            position: absolute;
+            bottom: 0; left:0; right:0; height: 40px;
+            background: linear-gradient(transparent, #111);
+        }
+
+        .log-entry { margin-bottom: 4px; opacity: 0.7; }
+        .log-entry.new { color: var(--gold); opacity: 1; }
+        .log-entry span { color: var(--crimson); }
+
+        /* Execute Button */
+        .btn-wrapper { position: relative; width: 100%; margin-top: 20px; }
+        
+        .btn-execute {
+            width: 100%;
+            background: var(--dark);
+            color: #fff;
+            border: none;
+            padding: 22px;
+            font-size: 14px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            cursor: pointer;
+            border-radius: 4px;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            z-index: 2;
+        }
+
+        .btn-execute:hover {
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+            background: #1a1a1a;
+        }
+
+        .btn-execute::before {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%;
+            width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+            transition: 0.5s;
+        }
+
+        .btn-execute:hover::before { left: 100%; }
+
+        .btn-progress {
+            position: absolute;
+            bottom: 0; left: 0;
+            height: 3px;
+            width: 0%;
+            background: var(--crimson);
+            transition: width 0.1s;
+            z-index: 3;
+        }
+
+        /* ------------------------------------------------------------
+           ANIMATIONS
+           ------------------------------------------------------------ */
+        @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        @keyframes slideInRight { from { transform: translateX(-10px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+        @keyframes borderPulse { 0% { box-shadow: 0 0 0 0 rgba(231, 76, 60, 0.4); } 70% { box-shadow: 0 0 0 6px rgba(231, 76, 60, 0); } 100% { box-shadow: 0 0 0 0 rgba(231, 76, 60, 0); } }
+
+        /* Responsive */
+        @media(max-width: 900px) {
+            .grid-container { grid-template-columns: 1fr; }
+            .left-panel { border-right: none; border-bottom: 1px solid var(--beige-dim); }
+            body { padding: 10px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="wrapper">
+        <header>
+            <div class="brand">
+                <h1>FinPulse <span>SENTINEL</span></h1>
+                <div class="protocol-badge">PROTOCOL: LIQUIDITY_SHIELD_V4.2</div>
+            </div>
+            <div class="status-container">
+                <div style="text-align: right; margin-right: 15px;">
+                    <div style="font-size: 10px; color: var(--text-muted); text-transform: uppercase;">System Status</div>
+                    <div style="font-size: 12px; font-weight: 600;">CRITICAL ALERT</div>
+                </div>
+                <div class="threat-level">
+                    <div class="indicator"></div>
+                    THREAT DETECTED
+                </div>
+            </div>
+        </header>
+
+        <div class="grid-container">
+            <!-- Left Panel: Data & Strategy -->
+            <div class="left-panel">
+                <div class="card-header">
+                    <h3>Burn Projection vs. Revenue Stream</h3>
+                    <div style="font-size: 10px; font-family: 'JetBrains Mono'; color: var(--gold);">LIVE FEED /// +0.4s latency</div>
+                </div>
+                
+                <div class="chart-container">
+                    <canvas id="burnChart"></canvas>
+                </div>
+
+                <div class="card-header" style="margin-top: 40px;">
+                    <h3>Tactical Recovery Measures</h3>
+                </div>
+
+                <div class="strategy-box">
+                    <div class="tip-row">
+                        <div class="tip-icon">01</div>
+                        <div class="tip-content">
+                            <strong>Optimize Accounts Receivable</strong>
+                            Accelerate AR by deploying a 2% Net-10 discount incentive to Tier-1 clients immediately.
+                        </div>
+                    </div>
+                    <div class="tip-row">
+                        <div class="tip-icon">02</div>
+                        <div class="tip-content">
+                            <strong>Vendor Payment Stalling</strong>
+                            Trigger automated requests for 30-day payment extensions (Tier-2 suppliers) to preserve cash float.
+                        </div>
+                    </div>
+                    <div class="tip-row">
+                        <div class="tip-icon">03</div>
+                        <div class="tip-content">
+                            <strong>Burn Rate Freeze</strong>
+                            Immediate cessation of non-conversion marketing spend. Projected savings: $14,200/week.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Panel: HUD & Action -->
+            <div class="right-panel">
+                <div class="card-header">
+                    <h3>Vital Telemetry</h3>
+                </div>
+
+                <div class="hud-grid">
+                    <div class="hud-card">
+                        <div class="stat-label">Risk Exposure</div>
+                        <!-- Using template placeholder from user request, defaulted to 88 for demo -->
+                        <div class="big-stat stat-risk"><span id="riskCounter">0</span>%</div> 
+                        <div style="font-size: 10px; color: #888;">Critical Threshold</div>
+                    </div>
+                    <div class="hud-card">
+                        <div class="stat-label">Runway Remaining</div>
+                        <!-- Using template placeholder from user request, defaulted to 42 for demo -->
+                        <div class="big-stat"><span id="runwayCounter">0</span> D</div>
+                        <div style="font-size: 10px; color: #888;">Burn accelerated</div>
+                    </div>
+                </div>
+
+                <div class="card-header">
+                    <h3>Liquidity Composition</h3>
+                </div>
+                <div style="height: 150px; position: relative; margin-bottom: 30px;">
+                    <canvas id="pieChart"></canvas>
+                    <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center;">
+                        <div style="font-size: 10px; color: #999;">TOTAL</div>
+                        <div style="font-weight: bold; font-size: 14px;">$245k</div>
+                    </div>
+                </div>
+
+                <div class="card-header">
+                    <h3>System Log</h3>
+                </div>
+                <div class="terminal-log" id="terminalLog">
+                    <div class="log-entry">> Initializing FinPulse v4.2...</div>
+                    <div class="log-entry">> Connecting to bank APIs... [OK]</div>
+                    <div class="log-entry">> Analysing cash flow patterns...</div>
+                    <div class="log-entry span">> WARNING: Negative variance detected.</div>
+                </div>
+
+                <div style="margin-top: 10px; font-size: 12px; color: #666; margin-bottom: 10px;">
+                    <strong>AI Recommendation:</strong> "Initiate vendor payment lock and request credit line extension."
+                </div>
+
+                <div class="btn-wrapper">
+                    <button class="btn-execute" id="execBtn" onclick="initiateCountermeasures()">
+                        Execute Counter-Measures
+                    </button>
+                    <div class="btn-progress" id="btnProgress"></div>
+                </div>
+                <div style="text-align: center; margin-top: 10px; font-size: 9px; color: #aaa; font-family: 'JetBrains Mono';">
+                    AUTH KEY: #8X-992-DELTA
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --------------------------------------------------------
+        // CONFIG & DATA SETUP
+        // --------------------------------------------------------
+        
+        // These would come from your n8n JSON output usually
+        const RISK_SCORE = 88; 
+        const RUNWAY_DAYS = 42;
+        
+        Chart.defaults.font.family = "'Inter', sans-serif";
+        Chart.defaults.color = '#8c867d';
+
+        // --------------------------------------------------------
+        // CHART 1: BURN RATE (Gradient Area)
+        // --------------------------------------------------------
+        const ctxBurn = document.getElementById('burnChart').getContext('2d');
+        
+        // Create Gradient
+        const gradientBurn = ctxBurn.createLinearGradient(0, 0, 0, 300);
+        gradientBurn.addColorStop(0, 'rgba(231, 76, 60, 0.4)'); // Crimson top
+        gradientBurn.addColorStop(1, 'rgba(231, 76, 60, 0.0)'); // Transparent bottom
+
+        const gradientRev = ctxBurn.createLinearGradient(0, 0, 0, 300);
+        gradientRev.addColorStop(0, 'rgba(197, 163, 107, 0.4)'); // Gold top
+        gradientRev.addColorStop(1, 'rgba(197, 163, 107, 0.0)');
+
+        new Chart(ctxBurn, {
+            type: 'line',
+            data: {
+                labels: ['Wk 1', 'Wk 2', 'Wk 3', 'Wk 4', 'Current'],
+                datasets: [{
+                    label: 'Burn Rate (Projected)',
+                    data: [15000, 18000, 14000, 22000, 26000],
+                    borderColor: '#e74c3c',
+                    backgroundColor: gradientBurn,
+                    borderWidth: 2,
+                    pointBackgroundColor: '#fff',
+                    pointBorderColor: '#e74c3c',
+                    pointRadius: 4,
+                    fill: true,
+                    tension: 0.4
+                }, {
+                    label: 'Revenue',
+                    data: [20000, 19500, 21000, 18000, 17500],
+                    borderColor: '#c5a36b',
+                    backgroundColor: gradientRev,
+                    borderWidth: 2,
+                    borderDash: [5, 5],
+                    pointRadius: 0,
+                    fill: true,
+                    tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                        align: 'end',
+                        labels: { usePointStyle: true, boxWidth: 8 }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(26, 25, 24, 0.9)',
+                        titleColor: '#c5a36b',
+                        padding: 10,
+                        borderColor: '#333',
+                        borderWidth: 1,
+                        displayColors: false,
+                    }
+                },
+                scales: {
+                    y: {
+                        grid: { color: 'rgba(0,0,0,0.03)', drawBorder: false },
+                        ticks: { callback: function(value) { return '$' + value / 1000 + 'k'; } }
+                    },
+                    x: {
+                        grid: { display: false }
+                    }
+                },
+                animation: {
+                    y: { duration: 2000, easing: 'easeOutQuart' }
+                }
+            }
+        });
+
+        // --------------------------------------------------------
+        // CHART 2: LIQUIDITY (Doughnut)
+        // --------------------------------------------------------
+        new Chart(document.getElementById('pieChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['Cash', 'AR', 'Investments'],
+                datasets: [{
+                    data: [40, 35, 25],
+                    backgroundColor: ['#2c2925', '#c5a36b', '#e8e4dc'],
+                    borderWidth: 0,
+                    hoverOffset: 10
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '75%',
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+
+        // --------------------------------------------------------
+        // ANIMATION LOGIC: NUMBER COUNTERS
+        // --------------------------------------------------------
+        function animateValue(obj, start, end, duration) {
+            let startTimestamp = null;
+            const step = (timestamp) => {
+                if (!startTimestamp) startTimestamp = timestamp;
+                const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+                obj.innerHTML = Math.floor(progress * (end - start) + start);
+                if (progress < 1) {
+                    window.requestAnimationFrame(step);
+                }
+            };
+            window.requestAnimationFrame(step);
+        }
+
+        // Trigger counters on load
+        window.onload = () => {
+            animateValue(document.getElementById("riskCounter"), 0, RISK_SCORE, 2000);
+            animateValue(document.getElementById("runwayCounter"), 0, RUNWAY_DAYS, 2000);
+            startTerminalLog();
+        };
+
+        // --------------------------------------------------------
+        // SIMULATED TERMINAL LOG
+        // --------------------------------------------------------
+        const logMessages = [
+            "Scanning invoices for irregularities...",
+            "Ping: ERP_Gateway (14ms)",
+            "Updating forecast models...",
+            "Vendor #442 payment scheduled in 48h",
+            "Currency fluctuation detected: USD/EUR",
+            "Liquidity pool at 42% capacity",
+            "Alert: Burn rate exceeding threshold"
+        ];
+
+        function startTerminalLog() {
+            const container = document.getElementById('terminalLog');
+            let index = 0;
+            
+            setInterval(() => {
+                const div = document.createElement('div');
+                div.className = 'log-entry new';
+                div.innerHTML = `> ${logMessages[Math.floor(Math.random() * logMessages.length)]}`;
+                container.appendChild(div);
+                
+                // Auto scroll
+                container.scrollTop = container.scrollHeight;
+                
+                // Remove old class
+                setTimeout(() => div.classList.remove('new'), 500);
+                
+                // Cleanup old logs
+                if(container.children.length > 8) container.removeChild(container.firstChild);
+                
+            }, 2500); // New log every 2.5s
+        }
+
+        // --------------------------------------------------------
+        // INTERACTIVE BUTTON LOGIC
+        // --------------------------------------------------------
+        function initiateCountermeasures() {
+            const btn = document.getElementById('execBtn');
+            const bar = document.getElementById('btnProgress');
+            
+            if(btn.innerText === "EXECUTED") return;
+
+            btn.innerText = "AUTHORIZING...";
+            bar.style.width = "100%";
+            bar.style.transition = "width 2s ease-in-out";
+
+            setTimeout(() => {
+                btn.style.backgroundColor = "#27ae60"; // Green success
+                btn.innerText = "MEASURES EXECUTED";
+                btn.style.boxShadow = "0 0 15px rgba(39, 174, 96, 0.5)";
+                
+                // Simulate Alert
+                const log = document.getElementById('terminalLog');
+                const div = document.createElement('div');
+                div.style.color = "#27ae60";
+                div.innerHTML = "> COMMAND SENT: VENDOR LOCK ACTIVE";
+                log.appendChild(div);
+                log.scrollTop = log.scrollHeight;
+
+                alert("PROTOCOL EXECUTED: \n1. Vendor payments paused.\n2. Automated emails sent to AR list.\n3. Marketing budget frozen.");
+                // trigger webhook logic here
+            }, 2000);
+        }
+    </script>
+</body>
+</html>
+```
